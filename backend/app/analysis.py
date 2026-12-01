@@ -117,8 +117,14 @@ def rows(record: dict) -> list[dict]:
         row["prompt_template_version"] = record.get("prompt_template_version")
         row["temperature"] = record.get("temperature")
         row["max_tokens"] = record.get("max_tokens")
-        row["physical_calls"] = record.get("physical_calls")
-        row["repeat_physical_calls"] = len(calls_by_repeat.get(run["repeat"], set()))
+        row["physical_calls"] = (
+            record.get("physical_calls", 0) if record["settings"]["mode"] == "real" else 0
+        )
+        row["repeat_physical_calls"] = (
+            len(calls_by_repeat.get(run["repeat"], set()))
+            if record["settings"]["mode"] == "real"
+            else 0
+        )
         row["reported_model"] = steps[-1].get("reported_model")
         row["model_fingerprint"] = steps[-1].get("fingerprint")
         row.update({k: record["settings"][k] for k in ("mode", "case")})

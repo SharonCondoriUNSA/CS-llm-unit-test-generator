@@ -271,13 +271,17 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
                         run["stop"] = "sin mejora"
                         break
         record["status"] = "completo"
-        record["physical_calls"] = len(
-            {
-                step["call_id"]
-                for run in record["runs"]
-                for step in run["steps"]
-                if step.get("call_id")
-            }
+        record["physical_calls"] = (
+            len(
+                {
+                    step["call_id"]
+                    for run in record["runs"]
+                    for step in run["steps"]
+                    if step.get("call_id")
+                }
+            )
+            if real
+            else 0
         )
         event("Experimento finalizado.")
     except Exception as exc:
@@ -300,13 +304,17 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
         )
         event(record["error"])
     finally:
-        record["physical_calls"] = len(
-            {
-                step["call_id"]
-                for run in record["runs"]
-                for step in run["steps"]
-                if step.get("call_id")
-            }
+        record["physical_calls"] = (
+            len(
+                {
+                    step["call_id"]
+                    for run in record["runs"]
+                    for step in run["steps"]
+                    if step.get("call_id")
+                }
+            )
+            if real
+            else 0
         )
         record["wall_s"] = time.monotonic() - started
         save(record)

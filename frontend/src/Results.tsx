@@ -461,20 +461,29 @@ export function Tests({ d, refresh }: { d: Detail; refresh: () => void }) {
         )}
       </section>
       <section className="card">
-        <h2>Ficha de replicación</h2>
+        <h2>
+          {d.settings.mode === "real"
+            ? "Ficha de replicación"
+            : "Ficha de demostración"}
+        </h2>
         <dl>
           <dt>Proveedor y modelo</dt>
           <dd>
-            {d.provider || "demo"} · {d.model} · {d.version}
+            {d.settings.mode === "real"
+              ? `${d.provider} · ${d.model} · ${d.version}`
+              : "Demo local · ficha ilustrativa; no se llamó a un LLM"}
           </dd>
           <dt>Modelo devuelto y fingerprint</dt>
           <dd>
-            {step?.reported_model || "N/D"} · {step?.fingerprint || "N/D"}
+            {d.settings.mode === "real"
+              ? `${step?.reported_model || "N/D"} · ${step?.fingerprint || "N/D"}`
+              : "No aplica en la demostración"}
           </dd>
           <dt>Parámetros</dt>
           <dd>
-            Temperatura {fmt(d.temperature)} · Máximo de tokens{" "}
-            {fmt(d.max_tokens)}
+            {d.settings.mode === "real"
+              ? `Temperatura ${fmt(d.temperature)} · Máximo de tokens ${fmt(d.max_tokens)}`
+              : "No aplica en la demostración"}
           </dd>
           <dt>Commit del laboratorio</dt>
           <dd>
@@ -501,16 +510,28 @@ export function Tests({ d, refresh }: { d: Detail; refresh: () => void }) {
           <dt>SHA-256 del módulo</dt>
           <dd>{d.provenance?.source_sha256 || d.sha256}</dd>
           <dt>Imagen Docker</dt>
-          <dd>{d.provenance?.runner_image_id || "N/D"}</dd>
+          <dd>
+            {d.settings.mode === "real"
+              ? d.provenance?.runner_image_id || "N/D"
+              : "No se inició un contenedor en la demostración"}
+          </dd>
           <dt>Llamadas físicas únicas en el experimento</dt>
-          <dd>{fmt(d.physical_calls)}</dd>
+          <dd>
+            {d.settings.mode === "real"
+              ? fmt(d.physical_calls)
+              : "0 · no hubo llamadas al LLM"}
+          </dd>
           <dt>Protocolo de prompts</dt>
-          <dd>{d.prompt_template_version || "N/D"}</dd>
+          <dd>
+            {d.settings.mode === "real"
+              ? d.prompt_template_version || "N/D"
+              : "No se envió ningún prompt a un LLM"}
+          </dd>
           <dt>Entorno del runner</dt>
           <dd>
-            Python {result?.environment?.python || "N/D"} · pytest{" "}
-            {result?.environment?.pytest || "N/D"} · coverage{" "}
-            {result?.environment?.coverage || "N/D"}
+            {d.settings.mode === "real"
+              ? `Python ${result?.environment?.python || "N/D"} · pytest ${result?.environment?.pytest || "N/D"} · coverage ${result?.environment?.coverage || "N/D"}`
+              : "No se ejecutó pytest ni coverage en la demostración"}
           </dd>
         </dl>
       </section>
