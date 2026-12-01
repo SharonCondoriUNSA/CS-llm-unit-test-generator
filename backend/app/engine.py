@@ -2,8 +2,10 @@ import copy
 import difflib
 import hashlib
 import logging
+import subprocess
 import time
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from . import config, demo, llm, mutations, runner
@@ -22,6 +24,52 @@ def create(settings: Experiment, image: str | None) -> dict:
         config.CATALOG[settings.case]["spec"] if settings.source is None else ""
     )
     real = settings.mode == "real"
+    try:
+        repository_commit = (
+            subprocess.check_output(
+                ["git", "rev-parse", "HEAD"],
+                cwd=config.ROOT,
+                timeout=3,
+                stderr=subprocess.DEVNULL,
+            )
+            .decode()
+            .strip()
+        )
+        repository_dirty = bool(
+            subprocess.check_output(
+                ["git", "status", "--porcelain"],
+                cwd=config.ROOT,
+                timeout=3,
+                stderr=subprocess.DEVNULL,
+            ).strip()
+        )
+        repository_diff_sha256 = (
+            hashlib.sha256(
+                subprocess.check_output(
+                    ["git", "diff", "HEAD", "--binary"],
+                    cwd=config.ROOT,
+                    timeout=3,
+                    stderr=subprocess.DEVNULL,
+                )
+            ).hexdigest()
+            if repository_dirty
+            else None
+        )
+    except (OSError, subprocess.SubprocessError):
+        repository_commit = None
+        repository_dirty = None
+        repository_diff_sha256 = None
+    catalog_item = config.CATALOG.get(settings.case, {}) if settings.source is None else {}
+    source_revision = catalog_item.get("source_revision", "archivo identificado solo por SHA-256")
+    if settings.source is None and settings.case == "piloto":
+        source_revision = repository_commit or hashlib.sha256(code.encode()).hexdigest()
+    endpoint = urlsplit(config.BASE) if real else None
+    if endpoint and endpoint.hostname:
+        host = f"[{endpoint.hostname}]" if ":" in endpoint.hostname else endpoint.hostname
+        authority = f"{host}:{endpoint.port}" if endpoint.port else host
+        provider_endpoint = f"{endpoint.scheme}://{authority}"
+    else:
+        provider_endpoint = None
     return dict(
         id=uuid4().hex,
         date=now(),
@@ -31,13 +79,26 @@ def create(settings: Experiment, image: str | None) -> dict:
         source=code,
         spec=spec,
         sha256=hashlib.sha256(code.encode()).hexdigest(),
+        provenance={
+            "repository_commit": repository_commit,
+            "repository_dirty": repository_dirty,
+            "repository_diff_sha256": repository_diff_sha256,
+            "source_origin": catalog_item.get("source_origin", "archivo local cargado"),
+            "source_revision": source_revision,
+            "source_url": catalog_item.get("source_url"),
+            "source_license": catalog_item.get("source_license"),
+            "source_sha256": hashlib.sha256(code.encode()).hexdigest(),
+            "runner_image_id": image,
+        },
         image=image,
         model=config.MODEL if real else "Ficha demostrativa",
         version=config.VERSION if real else "v1",
         provider=config.PROVIDER if real else "demo",
+        provider_endpoint=provider_endpoint,
         temperature=config.TEMPERATURE if real else None,
         max_tokens=config.MAX_TOKENS if real else None,
         protocol="1",
+        prompt_template_version="initial-feedback-v1",
         runs=[],
         events=[],
     )
@@ -58,6 +119,7 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
             "index": index + 1,
             "call_id": uuid4().hex,
             "prompt": prompt,
+            "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
             "generation_s": None,
             "execution_s": None,
             "feedback_s": None,
@@ -68,6 +130,10 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
         if real:
             try:
                 generation = generate(prompt)
+            except Exception as exc:
+                step["failure_category"] = "provider_error"
+                step["failure_type"] = type(exc).__name__
+                raise
             finally:
                 step["generation_s"] = time.monotonic() - start
             step.update(generation)
@@ -75,6 +141,14 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
             started = time.monotonic()
             try:
                 result = execute(record["source"], generation["code"], record["image"])
+            except runner.InfrastructureError as exc:
+                step["failure_category"] = "infrastructure_error"
+                step["failure_type"] = type(exc).__name__
+                raise
+            except Exception as exc:
+                step["failure_category"] = "evaluation_error"
+                step["failure_type"] = type(exc).__name__
+                raise
             finally:
                 step["execution_s"] = time.monotonic() - started
             step["result"] = result
@@ -89,6 +163,14 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
                     settings["mutants"],
                     execute,
                 )
+            except runner.InfrastructureError as exc:
+                step["failure_category"] = "infrastructure_error"
+                step["failure_type"] = type(exc).__name__
+                raise
+            except Exception as exc:
+                step["failure_category"] = "evaluation_error"
+                step["failure_type"] = type(exc).__name__
+                raise
             finally:
                 step["mutation_s"] = time.monotonic() - started
         else:
@@ -132,18 +214,34 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
                     baseline = iteration(run, initial, 0)
                 else:
                     run["steps"].append(copy.deepcopy(baseline))
-                    event("Suite inicial compartida con A.")
+                    event("Suite inicial compartida dentro de la repetición.")
                 previous = run["steps"][0]
                 stale = 0
                 best = tuple(
                     previous["result"].get(k) or 0 for k in ("line", "branch", "valid_rate")
                 )
-                run["stop"] = "generación directa" if strategy == "A" else "presupuesto agotado"
+                run["stop"] = {
+                    "A": "generación directa",
+                    "B": "presupuesto agotado",
+                    "C": (
+                        "presupuesto igualado sin retroalimentación"
+                        if "B" in settings["strategy"]
+                        else "generación directa repetida sin retroalimentación"
+                    ),
+                }[strategy]
                 if strategy == "A":
                     continue
-                for index in range(1, settings["iterations"]):
+                budget = settings["iterations"]
+                if strategy == "C" and "B" in settings["strategy"]:
+                    paired_b = next(
+                        item
+                        for item in record["runs"]
+                        if item["strategy"] == "B" and item["repeat"] == rep
+                    )
+                    budget = len(paired_b["steps"])
+                for index in range(1, budget):
                     r = previous["result"]
-                    if (
+                    if strategy == "B" and (
                         r.get("line") == 100
                         and (
                             r.get("branch") == 100
@@ -154,8 +252,12 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
                         run["stop"] = "cobertura y aprobación completas"
                         break
                     t = time.monotonic()
-                    prompt = llm.feedback_prompt(initial, previous["code"], r)
-                    feedback_time = time.monotonic() - t
+                    prompt = (
+                        llm.feedback_prompt(initial, previous["code"], r)
+                        if strategy == "B"
+                        else initial
+                    )
+                    feedback_time = time.monotonic() - t if strategy == "B" else 0.0
                     previous = iteration(run, prompt, index)
                     previous["feedback_s"] = feedback_time if real else None
                     if real:
@@ -165,14 +267,36 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
                     )
                     stale = 0 if quality > best else stale + 1
                     best = max(best, quality)
-                    if stale >= settings["patience"]:
+                    if strategy == "B" and stale >= settings["patience"]:
                         run["stop"] = "sin mejora"
                         break
         record["status"] = "completo"
+        record["physical_calls"] = (
+            len(
+                {
+                    step["call_id"]
+                    for run in record["runs"]
+                    for step in run["steps"]
+                    if step.get("call_id")
+                }
+            )
+            if real
+            else 0
+        )
         event("Experimento finalizado.")
     except Exception as exc:
         LOG.warning("Experimento %s interrumpido (%s)", record["id"], type(exc).__name__)
         record["status"] = "error"
+        failed_step = next(
+            (
+                step
+                for run in reversed(record["runs"])
+                for step in reversed(run["steps"])
+                if step.get("failure_category")
+            ),
+            {},
+        )
+        record["error_category"] = failed_step.get("failure_category", "service_error")
         record["error"] = (
             str(exc)[:400]
             if isinstance(exc, runner.InfrastructureError)
@@ -180,5 +304,17 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
         )
         event(record["error"])
     finally:
+        record["physical_calls"] = (
+            len(
+                {
+                    step["call_id"]
+                    for run in record["runs"]
+                    for step in run["steps"]
+                    if step.get("call_id")
+                }
+            )
+            if real
+            else 0
+        )
         record["wall_s"] = time.monotonic() - started
         save(record)

@@ -40,8 +40,20 @@ def consolidate(records: list[dict], out: Path) -> None:
     items = [row for record in records for row in rows(record)]
     (out / "ejecuciones.csv").write_text(csv_text(items, FIELDS), encoding="utf8")
     for name, by in [
-        ("programas", ("mode", "model", "version", "sha256", "case", "strategy")),
-        ("estrategias", ("mode", "model", "version", "strategy")),
+        (
+            "programas",
+            (
+                "mode",
+                "repository_commit",
+                "source_revision",
+                "model",
+                "version",
+                "sha256",
+                "case",
+                "strategy",
+            ),
+        ),
+        ("estrategias", ("mode", "repository_commit", "model", "version", "strategy")),
     ]:
         (out / f"{name}.csv").write_text(
             csv_text(aggregate(items, by), (*by, "metric", "n", "missing", "mean", "median")),
@@ -61,6 +73,25 @@ def consolidate(records: list[dict], out: Path) -> None:
                         "strategy": run["strategy"],
                         "version": step["index"],
                         "call_id": step["call_id"],
+                        "prompt_sha256": step.get("prompt_sha256"),
+                        "reported_model": step.get("reported_model"),
+                        "model_fingerprint": step.get("fingerprint"),
+                        "failure_category": step.get("failure_category")
+                        or result.get("failure_category"),
+                        "failure_categories": json.dumps(
+                            {
+                                category: sum(
+                                    test.get("failure_category") == category
+                                    for test in result.get("tests", [])
+                                )
+                                for category in {
+                                    test.get("failure_category", "unknown")
+                                    for test in result.get("tests", [])
+                                }
+                            },
+                            ensure_ascii=False,
+                            sort_keys=True,
+                        ),
                         **{k: result.get(k) for k in ("line", "branch", "valid_rate", "pass_rate")},
                         "mutation": result.get("mutations", {}).get("mutation"),
                         **{

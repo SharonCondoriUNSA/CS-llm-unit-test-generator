@@ -108,7 +108,12 @@ export function Overview({
   const group = items.filter((x) => x.settings.mode === mode),
     complete = group.filter((x) => x.status === "completo"),
     rows = complete.flatMap((x) => x.rows);
+  const hasControl = rows.some((r) => r.strategy === "C");
   const chart = (["line", "branch", "valid_rate"] as const).map((k) => ({
+    C: mean(
+      rows.filter((r) => r.strategy === "C"),
+      k,
+    ),
     name: { line: "Líneas", branch: "Ramas", valid_rate: "Válidas" }[k],
     A: mean(
       rows.filter((r) => r.strategy === "A"),
@@ -206,7 +211,12 @@ export function Overview({
           <div className="section-head">
             <h3>Comparación de estrategias</h3>
             <div className="legend">
-              <i /> A <i /> B
+              <i /> A <i style={{ background: "#57b7bb" }} /> B{" "}
+              {hasControl && (
+                <>
+                  <i style={{ background: "#9061ab" }} /> C
+                </>
+              )}
             </div>
           </div>
           {rows.length ? (
@@ -228,6 +238,14 @@ export function Overview({
                   fill="#57b7bb"
                   radius={[4, 4, 0, 0]}
                 />
+                {hasControl && (
+                  <Bar
+                    isAnimationActive={false}
+                    dataKey="C"
+                    fill="#9061ab"
+                    radius={[4, 4, 0, 0]}
+                  />
+                )}
               </BarChart>
             </ResponsiveContainer>
           ) : (
