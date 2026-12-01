@@ -1,0 +1,35 @@
+# Protocolo experimental v1
+
+**Pregunta primaria.** Para el mismo módulo Python y la misma suite inicial, ¿qué cambio en la cobertura de ramas produce permitir revisiones guiadas por diagnósticos y cobertura? Hipótesis nula de trabajo: la diferencia pareada B−A es cero. Registrar antes de la campaña la métrica primaria, los criterios de exclusión, el presupuesto y el plan de análisis. Tratar M1, M3–M7 como medidas complementarias.
+
+## Selección y unidad experimental
+
+El corpus contiene dos módulos de CPython 3.11.11 y uno propio, con 14 funciones públicas en total. Se seleccionaron módulos autocontenidos y deterministas con contratos públicos y variedad de estructuras de control. Conversión de colores incluye cálculo numérico y decisiones según el espacio de color. Ajuste de texto incorpora expresiones regulares, bucles, métodos y opciones. Se mide el módulo completo, incluyendo auxiliares y clases. Los 14 objetivos no constituyen 14 observaciones independientes. El corpus proviene de un único proyecto externo.
+
+Incluir módulos Python que puedan importarse como subject en el entorno fijado, que admitan una prueba sin red y cuyo origen, licencia y revisión se puedan archivar. Excluir dependencias externas sin empaquetar, servicios remotos, estado persistente, recursos del sistema y fuentes sin permiso de uso. Registrar exclusiones y motivos antes de ver los resultados. Analizar el piloto por separado.
+
+## Diseño pareado
+
+1. Seleccionar la misma imagen, versión del modelo, temperatura, máximo de tokens y contrato para ambos brazos. Guardar el commit del laboratorio, el ID de imagen y la fuente con hash. Confirmar la revisión real del modelo donde el proveedor lo permita.
+2. Para cada módulo realizar cinco repeticiones iniciales configurables. Cada repetición comienza con una solicitud independiente. El programa transmite implementación y especificación, con un nombre de importación constante. El contrato de un archivo subido lo proporciona el investigador.
+3. En AB, generar y evaluar una primera suite común. A finaliza. B reutiliza la suite, los resultados y el call_id de A. Cada revisión recibe la suite, los resultados pytest y las líneas y arcos pendientes. Los resultados de mutación quedan fuera del prompt. Se registra la suite completa de cada versión, incluidas regresiones y nombres de pruebas desaparecidos.
+4. Presupuesto por defecto del manifiesto real: hasta tres versiones en B, dos revisiones tras la inicial y ocho mutantes por versión evaluable. Con dos módulos y cinco repeticiones hay hasta 30 llamadas físicas al modelo. El costo atribuible a B incluye su punto de partida, aunque A ya lo haya pagado en la campaña pareada.
+5. B termina al completar líneas, ramas aplicables y aprobación, al agotar versiones, o tras el número configurado de pasos sin superar la mejor tupla lexicográfica (líneas, ramas, válidas). En este criterio de parada una medida ausente cuenta temporalmente como cero. El registro estadístico conserva los ausentes. Se analiza la última versión, incluso si empeora.
+6. Archivar todos los intentos y el estado del servicio. Repetir una ejecución por indisponibilidad técnica con ID nuevo y un motivo explícito. Separar interrupciones de proveedor/infraestructura, errores de prueba y discrepancias funcionales por investigar.
+
+## Oráculos y adjudicación
+
+Revisar las assertions contra el contrato público o un ejemplo independiente. En conversiones numéricas usar una tolerancia adecuada al dominio. Una aserción fallida abre una revisión manual de la suite y del módulo. Si se confirma un defecto, guardar entrada, resultado esperado, resultado observado y justificación. La tasa de tests aprobados nunca decide por sí sola si hay un defecto.
+
+Para mutación, ejecutar primero una suite base completamente aprobada. Aplicar un solo operador AST por mutante. El orden es determinista en anchura y el prefijo presupuestado se mantiene entre A y B. Exigir el mismo número de casos recolectados para comparar. Una aserción fallida distingue el mutante. Revisar los sobrevivientes con argumentos semánticos o un contraejemplo independiente. Documentar desacuerdos entre las dos revisoras y conservar la decisión final en el historial.
+
+## Análisis propuesto
+
+- Identificar un par mediante ID del experimento, SHA-256 y repetición. Calcular B final menos A final por par en puntos porcentuales. En AB equivale al delta de la suite final de B respecto a la inicial compartida. En B sin A, el delta es exclusivamente intrabrazo.
+- Reportar n completo y n ausente por métrica y programa, además de media, mediana, dispersión y distribución de diferencias. Los CSV automáticos proporcionan conteos, medias y medianas. Para intervalos de confianza, conservar el emparejamiento y remuestrear módulos como conglomerados cuando el corpus tenga tamaño suficiente.
+- Reportar generaciones físicas únicas por call_id y el presupuesto que necesitaría cada brazo de forma independiente. Conservar por separado tokens de entrada/salida y tiempo de evaluación de mutantes.
+- Visualizar la trayectoria por versión y el costo frente a la diferencia conseguida. Con solo dos módulos externos se justifica un análisis descriptivo. Dimensionar y congelar una muestra multiproyecto antes de una prueba confirmatoria.
+
+## Amenazas a la validez
+
+CPython puede estar en los datos de entrenamiento. Un prompt con implementación puede inducir al modelo a copiar defectos. La cobertura alcanzada depende del ámbito del módulo y pytest puede ejecutar código durante importación. La selección del prefijo de mutantes favorece operadores tempranos. Los timeouts, errores y no equivalentes pendientes pueden introducir sesgo de selección. Los cambios en un servicio remoto, carga concurrente y cachés afectan tiempo y generación. El diseño estima la mejora de permitir revisiones con mayor presupuesto; aislar el aporte específico de los diagnósticos frente a llamadas adicionales requeriría un tercer brazo de igual costo.

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "piloto",
+    "title": "Intervalos y enteros",
+    "kind": "Piloto propio",
+    "spec": "limitar usa un intervalo cerrado y rechaza límites invertidos con ValueError. signo devuelve −1, 0 o 1. es_par admite negativos y cero."
+  },
+  {
+    "id": "colorsys",
+    "title": "Conversión de colores",
+    "kind": "CPython 3.11.11",
+    "spec": "El rojo RGB (1,0,0) corresponde a HSV (0,1,1). Para grises la saturación es cero. Permitir tolerancia al comprobar conversiones inversas donde sean invertibles. https://docs.python.org/3.11/library/colorsys.html"
+  },
+  {
+    "id": "textwrap",
+    "title": "Ajuste de texto",
+    "kind": "CPython 3.11.11",
+    "spec": "wrap devuelve una lista de líneas, fill las une con saltos de línea. dedent elimina sangría común e indent añade prefijos. https://docs.python.org/3.11/library/textwrap.html"
+  }
+]
