@@ -138,15 +138,17 @@ export function NewExperiment({
             onChange={(e) => change("strategy", e.target.value)}
           >
             <option value="AB">A + B · comparación emparejada</option>
+            <option value="ABC">A + B + C · con control de presupuesto</option>
             <option value="A">A · Generación directa</option>
             <option value="B">B · Con retroalimentación</option>
+            <option value="C">C · Generación directa con presupuesto igualado</option>
           </select>
         </label>
         <div className="input-grid">
           {(
             [
               ["repetitions", "Repeticiones", 1, 10],
-              ["iterations", "Versiones máximas de B", 1, 5],
+              ["iterations", "Versiones máximas (B/C)", 1, 5],
               ["patience", "Versiones sin mejora", 1, 4],
               ["mutants", "Máximo de mutantes", 0, 24],
             ] as const

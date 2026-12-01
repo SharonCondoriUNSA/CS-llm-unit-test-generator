@@ -17,6 +17,7 @@ METRICS = (
     "total_s",
     "iterations",
     "calls",
+    "calls_physical",
     "tokens_in",
     "tokens_out",
 )
@@ -25,6 +26,8 @@ FIELDS = (
     "mode",
     "case",
     "sha256",
+    "repository_commit",
+    "source_revision",
     "model",
     "version",
     "date",
@@ -58,6 +61,9 @@ def rows(record: dict) -> list[dict]:
             return sum(values) if all(v is not None for v in values) else None
 
         row = {k: record[k] for k in ("id", "sha256", "model", "version", "date", "status")}
+        provenance = record.get("provenance", {})
+        row["repository_commit"] = provenance.get("repository_commit")
+        row["source_revision"] = provenance.get("source_revision")
         row.update({k: record["settings"][k] for k in ("mode", "case")})
         row.update({k: run[k] for k in ("strategy", "repeat", "stop")})
         row.update(
@@ -84,6 +90,9 @@ def rows(record: dict) -> list[dict]:
             mutation=score,
             iterations=len(steps),
             calls=len(steps) if row["mode"] == "real" else 0,
+            calls_physical=len({s.get("call_id") for s in steps if s.get("call_id")})
+            if row["mode"] == "real"
+            else 0,
             feedback_s=sum(s.get("feedback_s") or 0 for s in steps)
             if row["mode"] == "real"
             else None,

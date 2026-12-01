@@ -17,6 +17,12 @@ Incluir módulos Python que puedan importarse como subject en el entorno fijado,
 5. B termina al completar líneas, ramas aplicables y aprobación, al agotar versiones, o tras el número configurado de pasos sin superar la mejor tupla lexicográfica (líneas, ramas, válidas). En este criterio de parada una medida ausente cuenta temporalmente como cero. El registro estadístico conserva los ausentes. Se analiza la última versión, incluso si empeora.
 6. Archivar todos los intentos y el estado del servicio. Repetir una ejecución por indisponibilidad técnica con ID nuevo y un motivo explícito. Separar interrupciones de proveedor/infraestructura, errores de prueba y discrepancias funcionales por investigar.
 
+## Brazo C para controlar el presupuesto
+
+La modalidad `ABC` ejecuta tres brazos dentro de cada repetición: A genera una suite directa; B reutiliza la suite inicial y entrega los diagnósticos/cobertura al modelo; C reutiliza esa misma suite inicial, pero sus solicitudes posteriores repiten el prompt original sin incluir resultados ni código previo. C recibe el mismo número de llamadas que B haya usado en esa repetición, incluidas las paradas tempranas de B. Así B−C compara la revisión guiada con nuevas generaciones directas a presupuesto de llamadas igualado; B−A estima la diferencia frente a una generación directa. Cada brazo informa llamadas lógicas y llamadas físicas únicas por `call_id`; la solicitud inicial compartida se identifica y no se cuenta dos veces al sumar el costo físico total de `ABC`.
+
+`ABC` es el protocolo recomendado para el análisis principal. `AB` sigue disponible para replicar el diseño inicial y `A`, `B` o `C` permiten ejecuciones aisladas exploratorias. La comparación confirmatoria no debe mezclar configuraciones distintas ni interpretar C como búsqueda de la mejor suite: se analiza la última suite generada de cada brazo, no se selecciona retrospectivamente la que obtuvo mayor cobertura.
+
 ## Oráculos y adjudicación
 
 Revisar las assertions contra el contrato público o un ejemplo independiente. En conversiones numéricas usar una tolerancia adecuada al dominio. Una aserción fallida abre una revisión manual de la suite y del módulo. Si se confirma un defecto, guardar entrada, resultado esperado, resultado observado y justificación. La tasa de tests aprobados nunca decide por sí sola si hay un defecto.

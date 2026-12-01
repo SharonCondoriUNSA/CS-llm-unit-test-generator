@@ -95,7 +95,7 @@ export function Comparison({
                 value={strategy}
                 onChange={(e) => setStrategy(e.target.value)}
               >
-                {["Todas", "A", "B"].map((k) => (
+                {["Todas", "A", "B", "C"].map((k) => (
                   <option key={k}>{k}</option>
                 ))}
               </select>

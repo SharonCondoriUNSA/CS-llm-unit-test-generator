@@ -43,6 +43,7 @@ export const metricNames = {
   total_s: "Tiempo total (s)",
   iterations: "Versiones de la suite",
   calls: "Llamadas al modelo",
+  calls_physical: "Llamadas físicas únicas",
   tokens_in: "Tokens de entrada",
   tokens_out: "Tokens de salida",
 } as const;

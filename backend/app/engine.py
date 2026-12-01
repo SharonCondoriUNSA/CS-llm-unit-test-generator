@@ -2,6 +2,7 @@ import copy
 import difflib
 import hashlib
 import logging
+import subprocess
 import time
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -22,6 +23,14 @@ def create(settings: Experiment, image: str | None) -> dict:
         config.CATALOG[settings.case]["spec"] if settings.source is None else ""
     )
     real = settings.mode == "real"
+    try:
+        repository_commit = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=config.ROOT, timeout=3,
+            stderr=subprocess.DEVNULL,
+        ).decode().strip()
+    except (OSError, subprocess.SubprocessError):
+        repository_commit = None
+    catalog_item = config.CATALOG.get(settings.case, {})
     return dict(
         id=uuid4().hex,
         date=now(),
@@ -31,6 +40,14 @@ def create(settings: Experiment, image: str | None) -> dict:
         source=code,
         spec=spec,
         sha256=hashlib.sha256(code.encode()).hexdigest(),
+        provenance={
+            "repository_commit": repository_commit,
+            "source_origin": catalog_item.get("source_origin", "archivo local cargado"),
+            "source_revision": catalog_item.get("source_revision", "revisión no fijada"),
+            "source_url": catalog_item.get("source_url"),
+            "source_sha256": hashlib.sha256(code.encode()).hexdigest(),
+            "runner_image_id": image,
+        },
         image=image,
         model=config.MODEL if real else "Ficha demostrativa",
         version=config.VERSION if real else "v1",
@@ -132,18 +149,30 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
                     baseline = iteration(run, initial, 0)
                 else:
                     run["steps"].append(copy.deepcopy(baseline))
-                    event("Suite inicial compartida con A.")
+                    event("Suite inicial compartida dentro de la repetición.")
                 previous = run["steps"][0]
                 stale = 0
                 best = tuple(
                     previous["result"].get(k) or 0 for k in ("line", "branch", "valid_rate")
                 )
-                run["stop"] = "generación directa" if strategy == "A" else "presupuesto agotado"
+                run["stop"] = {
+                    "A": "generación directa",
+                    "B": "presupuesto agotado",
+                    "C": "presupuesto igualado sin retroalimentación",
+                }[strategy]
                 if strategy == "A":
                     continue
-                for index in range(1, settings["iterations"]):
+                budget = settings["iterations"]
+                if strategy == "C" and "B" in settings["strategy"]:
+                    paired_b = next(
+                        item
+                        for item in record["runs"]
+                        if item["strategy"] == "B" and item["repeat"] == rep
+                    )
+                    budget = len(paired_b["steps"])
+                for index in range(1, budget):
                     r = previous["result"]
-                    if (
+                    if strategy == "B" and (
                         r.get("line") == 100
                         and (
                             r.get("branch") == 100
@@ -154,8 +183,12 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
                         run["stop"] = "cobertura y aprobación completas"
                         break
                     t = time.monotonic()
-                    prompt = llm.feedback_prompt(initial, previous["code"], r)
-                    feedback_time = time.monotonic() - t
+                    prompt = (
+                        llm.feedback_prompt(initial, previous["code"], r)
+                        if strategy == "B"
+                        else initial
+                    )
+                    feedback_time = time.monotonic() - t if strategy == "B" else 0.0
                     previous = iteration(run, prompt, index)
                     previous["feedback_s"] = feedback_time if real else None
                     if real:
@@ -165,10 +198,18 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
                     )
                     stale = 0 if quality > best else stale + 1
                     best = max(best, quality)
-                    if stale >= settings["patience"]:
+                    if strategy == "B" and stale >= settings["patience"]:
                         run["stop"] = "sin mejora"
                         break
         record["status"] = "completo"
+        record["physical_calls"] = len(
+            {
+                step["call_id"]
+                for run in record["runs"]
+                for step in run["steps"]
+                if step.get("call_id")
+            }
+        )
         event("Experimento finalizado.")
     except Exception as exc:
         LOG.warning("Experimento %s interrumpido (%s)", record["id"], type(exc).__name__)

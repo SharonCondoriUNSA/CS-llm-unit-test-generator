@@ -1,6 +1,8 @@
 # Plantilla de resultados para el artículo
 
-**Estado de la campaña científica:** por ejecutar con proveedor autorizado. Las pruebas de integración y la demostración verifican la plataforma. No constituyen resultados sobre la hipótesis.
+## Campaña con LLM: pendiente
+
+La campaña real aún no se ha ejecutado. Requiere un proveedor/modelo configurado, espacio de almacenamiento suficiente para el corpus, Docker y congelar la muestra, parámetros, repeticiones y protocolo. No incluir resultados numéricos hasta completar estas ejecuciones. Las fichas de demostración y verificaciones de la plataforma no son evidencia de la hipótesis. Para el análisis comparativo principal, ejecutar `ABC` y archivar el manifiesto, los JSON y los CSV.
 
 ## Ficha de replicación
 

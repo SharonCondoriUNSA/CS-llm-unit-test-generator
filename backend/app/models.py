@@ -11,7 +11,7 @@ class Experiment(BaseModel):
     case: str = Field(default="piloto", max_length=100, pattern=r"^[\w.-]+$")
     source: str | None = Field(default=None, min_length=1, max_length=60000)
     specification: str = Field(default="", max_length=4000)
-    strategy: Literal["A", "B", "AB"] = "AB"
+    strategy: Literal["A", "B", "C", "AB", "ABC"] = "AB"
     iterations: int = Field(default=3, ge=1, le=5)
     repetitions: int = Field(default=1, ge=1, le=10)
     patience: int = Field(default=2, ge=1, le=4)
