@@ -1,6 +1,6 @@
 # TestLab AI
 
-Laboratorio local para comparar dos formas de generar pruebas unitarias de Python. La estrategia A solicita una suite pytest una sola vez. La estrategia B parte de esa misma suite y solicita revisiones usando los errores observados y las líneas y ramas pendientes. El sistema conserva todas las versiones, incluidos los fallos.
+Laboratorio local para comparar tres estrategias de generación de pruebas unitarias de Python. A solicita una suite pytest una vez; B parte de la misma suite y pide revisiones usando errores y cobertura; C repite el prompt inicial sin recibir diagnósticos y usa el mismo presupuesto de llamadas que B. El sistema conserva versiones, fallos y metadatos de procedencia.
 
 ![Panel del laboratorio con una ejecución de demostración](docs/user-guide/panel-demo.png)
 
@@ -39,6 +39,8 @@ Uvicorn sirve la interfaz compilada y la API en el puerto 8000. Para desarrollar
 ```sh
 python -m scripts.campaign experiments/configs/cpython.json data/estudio-01
 ```
+
+El manifiesto CPython compara A, B y C. La campaña real sigue pendiente por la limitación actual de espacio disponible; el estado se registra en la [plantilla de resultados](docs/research/results-template.md).
 
 ## Verificar
 
