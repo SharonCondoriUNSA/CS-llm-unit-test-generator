@@ -258,7 +258,8 @@ def html_report(record: dict) -> str:
     body = "".join(
         "<tr>"
         + "".join(
-            "<td>" + escape(str(r[k]) if r[k] is not None else "N/D") + "</td>" for k in fields
+            "<td>" + escape(str(r.get(k)) if r.get(k) is not None else "N/D") + "</td>"
+            for k in fields
         )
         + "</tr>"
         for r in rows(record)
