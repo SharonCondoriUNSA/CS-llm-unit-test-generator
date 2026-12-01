@@ -7,7 +7,7 @@ export function NewExperiment({
   opened,
 }: {
   config: Config;
-  opened: (id: string) => void;
+  opened: (id: string, mode: Settings["mode"]) => void;
 }) {
   const [s, set] = useState<Settings>({
     mode: config.ready ? "real" : "demo",
@@ -42,7 +42,7 @@ export function NewExperiment({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      opened(id);
+      opened(id, s.mode);
     } catch (e) {
       setError(String(e));
     } finally {

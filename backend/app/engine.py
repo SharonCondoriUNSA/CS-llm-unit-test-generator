@@ -105,6 +105,15 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
                 tofile="actual",
             )
         )
+        if index:
+            step["initial_diff"] = "".join(
+                difflib.unified_diff(
+                    run["steps"][0]["code"].splitlines(True),
+                    step["code"].splitlines(True),
+                    fromfile="inicial",
+                    tofile="actual",
+                )
+            )
         step["total_s"] = time.monotonic() - start if real else None
         if step["removed"]:
             event("Casos ausentes en la nueva suite: " + ", ".join(step["removed"]))

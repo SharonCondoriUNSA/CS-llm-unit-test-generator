@@ -38,7 +38,7 @@ export const metricNames = {
   pass_rate: "Pruebas aprobadas",
   generation_s: "Generación (s)",
   execution_s: "Ejecución (s)",
-  feedback_s: "Preparación de feedback (s)",
+  feedback_s: "Preparación de retroalimentación (s)",
   mutation_s: "Mutación (s)",
   total_s: "Tiempo total (s)",
   iterations: "Versiones de la suite",
@@ -94,6 +94,7 @@ export type Step = {
   prompt: string;
   code?: string;
   diff?: string;
+  initial_diff?: string;
   result?: Result;
   removed?: string[];
   generation_s: number | null;

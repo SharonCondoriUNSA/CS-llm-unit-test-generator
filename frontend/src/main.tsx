@@ -226,8 +226,8 @@ function App() {
             (config ? (
               <NewExperiment
                 config={config}
-                opened={(key) => {
-                  setMode("demo");
+                opened={(key, origin) => {
+                  setMode(origin);
                   select(key);
                 }}
               />

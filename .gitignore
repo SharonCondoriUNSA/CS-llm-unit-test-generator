@@ -12,3 +12,5 @@ __pycache__/
 data/
 *.sqlite*
 .testlab-*
+test-results/
+playwright-report/

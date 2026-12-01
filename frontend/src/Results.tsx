@@ -304,7 +304,7 @@ export function Tests({ d, refresh }: { d: Detail; refresh: () => void }) {
             {(tab === "Código"
               ? step?.code
               : tab === "Diferencias"
-                ? step?.diff
+                ? (step?.initial_diff ?? step?.diff)
                 : step?.prompt) || "Sin contenido disponible."}
           </pre>
         ) : tab === "Resultados" ? (

@@ -171,7 +171,7 @@ export function Overview({
               <i>A</i>Directa
             </span>
             <span>
-              <i>B</i>Con feedback
+              <i>B</i>Con revisión
             </span>
           </div>
         </div>
@@ -216,8 +216,18 @@ export function Overview({
                 <XAxis dataKey="name" />
                 <YAxis domain={[0, 100]} unit="%" />
                 <Tooltip />
-                <Bar dataKey="A" fill="#3066d6" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="B" fill="#57b7bb" radius={[4, 4, 0, 0]} />
+                <Bar
+                  isAnimationActive={false}
+                  dataKey="A"
+                  fill="#3066d6"
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  isAnimationActive={false}
+                  dataKey="B"
+                  fill="#57b7bb"
+                  radius={[4, 4, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           ) : (

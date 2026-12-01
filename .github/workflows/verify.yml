@@ -1,0 +1,25 @@
+name: Verificación experimental
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  laboratorio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r backend/requirements.txt
+      - run: python -m ruff check backend sandbox && python -m ruff format --check backend sandbox
+      - run: docker build -t testlab-runner:1 sandbox
+      - run: python -m pytest -q
+        env:
+          TESTLAB_ENABLE_RUNNER: '1'
+          TESTLAB_DOCKER_TEST: '1'
+      - run: npm ci && npm run build && npx playwright install --with-deps chromium && npx playwright test
+        working-directory: frontend

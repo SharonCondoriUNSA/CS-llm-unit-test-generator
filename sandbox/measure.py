@@ -25,12 +25,18 @@ class Outcomes:
         if report.failed:
             self.errors.append(str(report.longrepr)[-2400:])
 
+    @pytest.hookimpl(hookwrapper=True)
+    def pytest_runtest_makereport(self, item, call):
+        outcome = yield
+        report = outcome.get_result()
+        report.assertion_failure = call.excinfo is not None and call.excinfo.errisinstance(
+            AssertionError
+        )
+
     def pytest_runtest_logreport(self, report):
         row = self.rows.setdefault(report.nodeid, {"name": report.nodeid})
         if report.failed:
-            assertion = report.when == "call" and (
-                "AssertionError" in str(report.longrepr) or "assert " in str(report.longrepr)
-            )
+            assertion = report.when == "call" and report.assertion_failure
             row.update(
                 outcome="aserción fallida" if assertion else "error",
                 phase=report.when,
