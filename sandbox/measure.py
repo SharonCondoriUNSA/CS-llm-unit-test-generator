@@ -117,4 +117,9 @@ if __name__ == "__main__":
         out = measure(src.resolve(), suite.resolve())
     except SyntaxError as exc:
         out = {"diagnostic": f"SyntaxError línea {exc.lineno}: {exc.msg}", "tests": [], "names": []}
+    out["environment"] = {
+        "python": sys.version,
+        "pytest": pytest.__version__,
+        "coverage": coverage.__version__,
+    }
     Path("result.json").write_text(json.dumps(out), encoding="utf8")

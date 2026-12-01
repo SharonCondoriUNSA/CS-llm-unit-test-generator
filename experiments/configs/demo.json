@@ -1,0 +1,13 @@
+{
+  "cases": [
+    "piloto"
+  ],
+  "settings": {
+    "mode": "demo",
+    "strategy": "AB",
+    "iterations": 3,
+    "patience": 2,
+    "repetitions": 2,
+    "mutants": 0
+  }
+}
