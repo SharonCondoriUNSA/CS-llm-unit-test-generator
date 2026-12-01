@@ -8,9 +8,19 @@ ROOT = Path(__file__).resolve().parent
 
 
 def run() -> dict:
+    sys.path.insert(0, str(ROOT))
     os.chdir("/tmp")
     source = Path("/input/subject.py")
     tests = Path("/input/test_generated.py")
+    action = sys.argv[1] if len(sys.argv) > 1 else "baseline"
+    if action != "baseline":
+        from mutators import prepare
+
+        text = source.read_text("utf8")
+        if action == "inventory":
+            return {"mutants": prepare(text, None)}
+        source = Path("/tmp/subject.py")
+        source.write_text(prepare(text, int(action)), encoding="utf8")
     result = subprocess.run(
         [sys.executable, str(ROOT / "measure.py"), str(source), str(tests)],
         stdout=subprocess.DEVNULL,
