@@ -59,9 +59,9 @@ def create(settings: Experiment, image: str | None) -> dict:
         repository_commit = None
         repository_dirty = None
         repository_diff_sha256 = None
-    catalog_item = config.CATALOG.get(settings.case, {})
+    catalog_item = config.CATALOG.get(settings.case, {}) if settings.source is None else {}
     source_revision = catalog_item.get("source_revision", "archivo identificado solo por SHA-256")
-    if settings.case == "piloto":
+    if settings.source is None and settings.case == "piloto":
         source_revision = repository_commit or hashlib.sha256(code.encode()).hexdigest()
     endpoint = urlsplit(config.BASE) if real else None
     if endpoint and endpoint.hostname:

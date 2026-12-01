@@ -1,5 +1,29 @@
 from backend.app import demo, engine
+from backend.app.analysis import rows
 from backend.app.models import Experiment
+
+
+def test_uploaded_source_does_not_inherit_cpython_license():
+    rec = engine.create(Experiment(mode="real", case="colorsys", source="x = 1"), None)
+    assert rec["provenance"]["source_url"] is None
+    assert rec["provenance"]["source_license"] is None
+
+
+def test_control_matches_feedback_budget_without_diagnostics():
+    rec = engine.create(Experiment(mode="real", strategy="ABC", iterations=2, mutants=0), None)
+    prompts = []
+
+    def generate(prompt):
+        prompts.append(prompt)
+        return {"code": demo.FIRST}
+
+    engine.conduct(rec, lambda _: None, generate, lambda *_: {"line": 50, "names": []})
+    assert rec["status"] == "completo"
+    assert len(prompts) == 3 and prompts[0] == prompts[2] != prompts[1]
+    del rec["physical_calls"]
+    a, b, c = rows(rec)
+    assert [arm["calls"] for arm in (a, b, c)] == [1, 2, 2]
+    assert b["paired_delta_C_line"] == 0 and c["physical_calls"] == 3
 
 
 def test_paired_initial_and_budget():
