@@ -12,6 +12,12 @@ Una fila de ejecuciones.csv representa la última suite de un brazo en una repet
 | M6 · Cambio tras retroalimentación | M1, M2 o M3 final menos la misma medida inicial, en puntos porcentuales. | Se exportan delta_line, delta_branch y delta_mutation. Si una de las medidas falta, el delta es N/D. A tiene una sola versión. Un cambio puede ser negativo. Para estudiar costo por punto emplear solo diferencias y tiempos válidos y declarar el tratamiento de los cambios cero. |
 | M7 · Tokens | Suma de unidades de entrada y salida por separado a través de las solicitudes del brazo. | Compatible: usage.prompt_tokens y completion_tokens. Ollama: prompt_eval_count y eval_count. Un valor no reportado hace que la suma correspondiente sea N/D. Las unidades dependen del tokenizador. Para gasto físico deduplicar por call_id. |
 
+## Límites y medidas no incluidas
+
+`valid_rate` es una definición operacional de resultado evaluable: cuenta casos aprobados y fallos de `AssertionError` durante la fase de llamada. No certifica que una assertion fallida tenga un oráculo correcto ni que una prueba aprobada sea fuerte. La cobertura y el porcentaje de casos aprobados tampoco demuestran por sí solos calidad semántica; las discrepancias requieren adjudicación manual según el contrato independiente, como indica el protocolo.
+
+La similitud semántica con pruebas humanas aparece en estudios de generación sobre Python, pero no se incluye como métrica primaria porque el corpus actual no dispone de una suite humana de referencia equivalente para cada módulo. Incorporarla exigiría reunir y fijar esas suites antes de la campaña, definir el modelo de embeddings y evitar interpretar similitud como corrección. Se deja como extensión posible, junto con una estrategia de retroalimentación guiada por mutantes sobrevivientes; ambas cambiarían el diseño que compara A y B.
+
 ## Agregación
 
 Los consolidados calculan media aritmética y mediana de las últimas versiones, con igual peso por repetición, separando modo y estrategia. El CSV por programa además estratifica por fuente y modelo. La campaña conserva también modelo y versión en el agregado por estrategia. Se excluyen experimentos incompletos y valores ausentes de cada cálculo. n y missing se refieren a filas de brazos registrados, por lo que se debe cotejar la muestra con las repeticiones planificadas. No se imputan mediciones. Si programas tienen distinto número de repeticiones, calcular aparte la media de medias por programa para darles igual peso.
