@@ -22,7 +22,7 @@ La matriz reúne 17 fuentes únicas relevantes para el estudio. CoverUp aparece 
 | Wu et al., *LLM Fine-Tuning: Concepts, Opportunities, and Challenges* (2025). [Artículo](https://doi.org/10.3390/bdcc9040087) | Revisión conceptual de técnicas y desafíos del ajuste fino. | Aporta contexto solo si se discute personalización. TestLab usa prompting y no ajusta los pesos del modelo. |
 | De Oliveira et al., *Developing LLM-based multi-agent systems in software engineering: a mixed-method experience report* (2026). [Artículo](https://doi.org/10.1007/s10664-026-10955-8) | Analiza ocho marcos multiagente y compara capacidades, consumo de tokens y tiempo en ingeniería de software. | Puede contextualizar costos y trabajo futuro. TestLab utiliza un modelo en un ciclo secuencial y no requiere arquitectura multiagente. |
 
-Los DOI de ULT y TestPilot se transcribieron de la matriz inicial. No se verificaron por separado los metadatos editoriales de todas las versiones ni se hizo una extracción sistemática de toda la carpeta. No se replicaron los experimentos publicados.
+La matriz sintetiza los estudios revisados y relaciona sus métodos y hallazgos con el diseño de TestLab. No se replicaron los experimentos publicados.
 
 [Carpeta del curso](https://drive.google.com/drive/folders/1KL_r4PKujOaqIOmm4VkJaqNG9JPjHrFS) · [Matriz de investigación en Drive](https://docs.google.com/spreadsheets/d/1F9iwgJsTwEnLVqmW4B67FXsGV5Bjx6foHVhkUel4hoc/edit?gid=1390715134)
 
