@@ -57,7 +57,7 @@ La prueba de Docker es optativa localmente. Las instrucciones para activarla y p
 
 | Recurso | Contenido |
 |---|---|
-| [Matriz bibliográfica](docs/research/literature-review.md) | 17 fuentes únicas de ambas selecciones, síntesis y relación con el protocolo |
+| [Matriz bibliográfica](docs/research/literature-review.md) | 17 fuentes únicas integradas, síntesis y relación con el protocolo |
 | [Metodología](docs/research/methodology.md) | Selección del corpus, emparejamiento, presupuesto y amenazas a la validez |
 | [Definiciones de métricas](docs/research/metrics.md) | Fórmulas, denominadores, costos y datos ausentes |
 | [Plantilla del artículo](docs/research/results-template.md) | Tablas, figuras, tamaños de muestra y análisis de fallos |
