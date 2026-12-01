@@ -41,6 +41,7 @@ FIELDS = (
     "delta_mutation",
     "stop",
     "diagnostic",
+    "error_category",
 )
 
 
@@ -72,6 +73,7 @@ def rows(record: dict) -> list[dict]:
                 for k in ("line", "branch", "count", "valid_rate", "pass_rate", "diagnostic")
             }
         )
+        row["error_category"] = record.get("error_category")
         row.update(
             {
                 k: total(k)

@@ -65,6 +65,7 @@ export type Summary = {
   version: string;
   sha256: string;
   error: string | null;
+  error_category?: string | null;
   rows: Row[];
 };
 export type Result = {
@@ -74,8 +75,14 @@ export type Result = {
   valid_rate?: number;
   pass_rate?: number;
   diagnostic?: string;
+  failure_category?: string;
   assertions?: string[];
-  tests?: { name: string; outcome: string; detail?: string }[];
+  tests?: {
+    name: string;
+    outcome: string;
+    failure_category?: string;
+    detail?: string;
+  }[];
   mutations?: {
     mutation: number | null;
     mutation_lower?: number | null;

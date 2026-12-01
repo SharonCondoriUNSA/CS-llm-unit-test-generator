@@ -85,6 +85,10 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
         if real:
             try:
                 generation = generate(prompt)
+            except Exception as exc:
+                step["failure_category"] = "provider_error"
+                step["failure_type"] = type(exc).__name__
+                raise
             finally:
                 step["generation_s"] = time.monotonic() - start
             step.update(generation)
@@ -92,6 +96,14 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
             started = time.monotonic()
             try:
                 result = execute(record["source"], generation["code"], record["image"])
+            except runner.InfrastructureError as exc:
+                step["failure_category"] = "infrastructure_error"
+                step["failure_type"] = type(exc).__name__
+                raise
+            except Exception as exc:
+                step["failure_category"] = "evaluation_error"
+                step["failure_type"] = type(exc).__name__
+                raise
             finally:
                 step["execution_s"] = time.monotonic() - started
             step["result"] = result
@@ -106,6 +118,14 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
                     settings["mutants"],
                     execute,
                 )
+            except runner.InfrastructureError as exc:
+                step["failure_category"] = "infrastructure_error"
+                step["failure_type"] = type(exc).__name__
+                raise
+            except Exception as exc:
+                step["failure_category"] = "evaluation_error"
+                step["failure_type"] = type(exc).__name__
+                raise
             finally:
                 step["mutation_s"] = time.monotonic() - started
         else:
@@ -214,6 +234,16 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
     except Exception as exc:
         LOG.warning("Experimento %s interrumpido (%s)", record["id"], type(exc).__name__)
         record["status"] = "error"
+        failed_step = next(
+            (
+                step
+                for run in reversed(record["runs"])
+                for step in reversed(run["steps"])
+                if step.get("failure_category")
+            ),
+            {},
+        )
+        record["error_category"] = failed_step.get("failure_category", "service_error")
         record["error"] = (
             str(exc)[:400]
             if isinstance(exc, runner.InfrastructureError)
@@ -221,5 +251,13 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
         )
         event(record["error"])
     finally:
+        record["physical_calls"] = len(
+            {
+                step["call_id"]
+                for run in record["runs"]
+                for step in run["steps"]
+                if step.get("call_id")
+            }
+        )
         record["wall_s"] = time.monotonic() - started
         save(record)

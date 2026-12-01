@@ -37,4 +37,12 @@ if __name__ == "__main__":
     try:
         print(json.dumps(run()))
     except subprocess.TimeoutExpired:
-        print(json.dumps({"timeout": True, "diagnostic": "Tiempo de pytest agotado"}))
+        print(
+            json.dumps(
+                {
+                    "timeout": True,
+                    "failure_category": "test_timeout",
+                    "diagnostic": "Tiempo de pytest agotado",
+                }
+            )
+        )

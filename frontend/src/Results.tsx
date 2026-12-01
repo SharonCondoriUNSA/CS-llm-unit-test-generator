@@ -313,6 +313,9 @@ export function Tests({ d, refresh }: { d: Detail; refresh: () => void }) {
               {fmt(result?.count)} casos · {fmt(result?.valid_rate, "%")}{" "}
               válidos · {fmt(result?.pass_rate, "%")} aprobados
             </p>
+            {result?.failure_category && (
+              <p className="notice">Clasificación: {result.failure_category}</p>
+            )}
             {result?.diagnostic && <pre>{result.diagnostic}</pre>}
             {!!step?.removed?.length && (
               <p className="notice">
@@ -324,6 +327,9 @@ export function Tests({ d, refresh }: { d: Detail; refresh: () => void }) {
                 <li key={i}>
                   <b>{t.name}</b>
                   <span>{t.outcome}</span>
+                  {t.failure_category && t.failure_category !== "none" && (
+                    <small>Clasificación: {t.failure_category}</small>
+                  )}
                   {t.detail && <pre>{t.detail}</pre>}
                 </li>
               ))}
@@ -386,6 +392,7 @@ export function Tests({ d, refresh }: { d: Detail; refresh: () => void }) {
         <h2>Registro del experimento</h2>
         {d.error && (
           <p role="alert" className="notice">
+            {d.error_category && <b>{d.error_category}: </b>}
             {d.error}
           </p>
         )}
