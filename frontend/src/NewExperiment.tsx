@@ -141,9 +141,17 @@ export function NewExperiment({
             <option value="ABC">A + B + C · con control de presupuesto</option>
             <option value="A">A · Generación directa</option>
             <option value="B">B · Con retroalimentación</option>
-            <option value="C">C · Generación directa con presupuesto igualado</option>
+            <option value="C">
+              C · Generación directa con presupuesto igualado
+            </option>
           </select>
         </label>
+        {s.strategy === "ABC" && (
+          <p className="muted">
+            C repite el prompt original sin diagnósticos y recibe el mismo
+            número de llamadas que B en cada repetición.
+          </p>
+        )}
         <div className="input-grid">
           {(
             [

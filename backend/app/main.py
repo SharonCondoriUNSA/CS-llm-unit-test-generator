@@ -193,9 +193,18 @@ def export(
         data = analysis.csv_text(rows, analysis.FIELDS)
     else:
         by = (
-            ("mode", "case", "sha256", "model", "version", "strategy")
+            (
+                "mode",
+                "case",
+                "sha256",
+                "source_revision",
+                "repository_commit",
+                "model",
+                "version",
+                "strategy",
+            )
             if fmt == "programas"
-            else ("mode", "strategy")
+            else ("mode", "repository_commit", "model", "version", "strategy")
         )
         data = analysis.csv_text(
             analysis.aggregate(rows, by), (*by, "metric", "n", "missing", "mean", "median")

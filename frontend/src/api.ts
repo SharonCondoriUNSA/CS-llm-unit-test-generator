@@ -55,6 +55,12 @@ export type Row = Record<Metric, number | null> & {
   delta_line: number | null;
   delta_branch: number | null;
   delta_mutation: number | null;
+  paired_delta_A_line?: number | null;
+  paired_delta_A_branch?: number | null;
+  paired_delta_A_mutation?: number | null;
+  paired_delta_C_line?: number | null;
+  paired_delta_C_branch?: number | null;
+  paired_delta_C_mutation?: number | null;
 };
 export type Summary = {
   id: string;
@@ -66,6 +72,23 @@ export type Summary = {
   sha256: string;
   error: string | null;
   error_category?: string | null;
+  provider?: string;
+  provider_endpoint?: string | null;
+  temperature?: number | null;
+  max_tokens?: number | null;
+  physical_calls?: number;
+  prompt_template_version?: string;
+  provenance?: {
+    repository_commit?: string | null;
+    repository_dirty?: boolean | null;
+    repository_diff_sha256?: string | null;
+    source_origin?: string;
+    source_revision?: string;
+    source_url?: string | null;
+    source_license?: string | null;
+    source_sha256?: string;
+    runner_image_id?: string | null;
+  };
   rows: Row[];
 };
 export type Result = {
@@ -76,6 +99,7 @@ export type Result = {
   pass_rate?: number;
   diagnostic?: string;
   failure_category?: string;
+  environment?: { python?: string; pytest?: string; coverage?: string };
   assertions?: string[];
   tests?: {
     name: string;
@@ -100,6 +124,8 @@ export type Result = {
 export type Step = {
   index: number;
   prompt: string;
+  reported_model?: string | null;
+  fingerprint?: string | null;
   code?: string;
   diff?: string;
   initial_diff?: string;

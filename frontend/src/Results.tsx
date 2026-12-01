@@ -4,6 +4,7 @@ import {
   Bar,
   LineChart,
   Line,
+  Legend,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
@@ -24,8 +25,33 @@ import {
   when,
   type Detail,
   type Metric,
+  type Row,
   type Summary,
 } from "./api";
+
+const failureLabels: Record<string, string> = {
+  assertion_failure: "Aserción fallida",
+  program_error: "Error del módulo probado",
+  test_error: "Error de la prueba generada",
+  test_setup_error: "Error en setup o teardown",
+  suite_collection_error: "Error al recolectar pruebas",
+  uncollected: "Prueba no recolectada",
+  not_run: "Prueba no ejecutada",
+  skipped: "Prueba omitida",
+  suite_without_tests: "La suite no contiene pruebas",
+  suite_syntax_error: "Error de sintaxis en la suite",
+  test_timeout: "Tiempo de ejecución agotado",
+  pytest_internal_error: "Error interno de pytest",
+  provider_error: "Error del proveedor LLM",
+  infrastructure_error: "Error de Docker o del runner",
+  evaluation_error: "Error al evaluar la suite",
+  service_error: "Error del servicio",
+  none: "Sin fallo",
+};
+
+function failureLabel(code: string) {
+  return failureLabels[code] ?? code;
+}
 
 export function Downloads({ d }: { d: Detail }) {
   const formats = [
@@ -83,6 +109,23 @@ export function Comparison({
         mutation: s.result?.mutations?.mutation,
       })),
     );
+  const pairMetric = ["line", "branch", "mutation"].includes(metric)
+    ? metric
+    : null;
+  const paired = (r: Row, arm: "A" | "C") =>
+    pairMetric
+      ? (r[`paired_delta_${arm}_${pairMetric}` as keyof typeof r] as
+          | number
+          | null
+          | undefined)
+      : null;
+  const pairedRows = (summary?.rows ?? [])
+    .filter((r) => r.strategy === "B")
+    .map((r) => ({
+      name: "B · R" + r.repeat,
+      deltaA: paired(r, "A"),
+      deltaC: paired(r, "C"),
+    }));
   return (
     <>
       <section className="card">
@@ -140,6 +183,8 @@ export function Comparison({
                 {[
                   "Ejecución",
                   "Indicador",
+                  "B−A pareado (pp)",
+                  "B−C pareado (pp)",
                   "Δ líneas (pp)",
                   "Δ ramas (pp)",
                   "Δ mutación (pp)",
@@ -153,6 +198,8 @@ export function Comparison({
                 <tr key={r.name}>
                   <td>{r.name}</td>
                   <td>{fmt(r[metric])}</td>
+                  <td>{fmt(paired(r, "A"))}</td>
+                  <td>{fmt(paired(r, "C"))}</td>
                   <td>{fmt(r.delta_line)}</td>
                   <td>{fmt(r.delta_branch)}</td>
                   <td>{fmt(r.delta_mutation)}</td>
@@ -161,6 +208,27 @@ export function Comparison({
             </tbody>
           </table>
         </div>
+      </section>
+      <section className="card">
+        <h2>Diferencias pareadas de B por repetición</h2>
+        {pairMetric &&
+        pairedRows.some((r) => r.deltaA != null || r.deltaC != null) ? (
+          <ResponsiveContainer width="100%" height={210}>
+            <BarChart data={pairedRows}>
+              <CartesianGrid vertical={false} strokeDasharray="3 4" />
+              <XAxis dataKey="name" />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="deltaA" name="B−A (pp)" fill="#3471cf" />
+              <Bar dataKey="deltaC" name="B−C (pp)" fill="#21868b" />
+            </BarChart>
+          </ResponsiveContainer>
+        ) : (
+          <p className="empty">
+            No hay repeticiones B pareadas para el indicador seleccionado.
+          </p>
+        )}
       </section>
       <section className="card">
         <h2>Evolución por versión</h2>
@@ -314,7 +382,9 @@ export function Tests({ d, refresh }: { d: Detail; refresh: () => void }) {
               válidos · {fmt(result?.pass_rate, "%")} aprobados
             </p>
             {result?.failure_category && (
-              <p className="notice">Clasificación: {result.failure_category}</p>
+              <p className="notice">
+                Clasificación: {failureLabel(result.failure_category)}
+              </p>
             )}
             {result?.diagnostic && <pre>{result.diagnostic}</pre>}
             {!!step?.removed?.length && (
@@ -328,7 +398,9 @@ export function Tests({ d, refresh }: { d: Detail; refresh: () => void }) {
                   <b>{t.name}</b>
                   <span>{t.outcome}</span>
                   {t.failure_category && t.failure_category !== "none" && (
-                    <small>Clasificación: {t.failure_category}</small>
+                    <small>
+                      Clasificación: {failureLabel(t.failure_category)}
+                    </small>
                   )}
                   {t.detail && <pre>{t.detail}</pre>}
                 </li>
@@ -389,10 +461,64 @@ export function Tests({ d, refresh }: { d: Detail; refresh: () => void }) {
         )}
       </section>
       <section className="card">
+        <h2>Ficha de replicación</h2>
+        <dl>
+          <dt>Proveedor y modelo</dt>
+          <dd>
+            {d.provider || "demo"} · {d.model} · {d.version}
+          </dd>
+          <dt>Modelo devuelto y fingerprint</dt>
+          <dd>
+            {step?.reported_model || "N/D"} · {step?.fingerprint || "N/D"}
+          </dd>
+          <dt>Parámetros</dt>
+          <dd>
+            Temperatura {fmt(d.temperature)} · Máximo de tokens{" "}
+            {fmt(d.max_tokens)}
+          </dd>
+          <dt>Commit del laboratorio</dt>
+          <dd>
+            {d.provenance?.repository_commit || "No disponible"}
+            {d.provenance?.repository_dirty ? " (con cambios locales)" : ""}
+            {d.provenance?.repository_dirty &&
+            d.provenance.repository_diff_sha256
+              ? ` · diff SHA-256 ${d.provenance.repository_diff_sha256}`
+              : ""}
+          </dd>
+          <dt>Corpus</dt>
+          <dd>
+            {d.provenance?.source_origin} · {d.provenance?.source_revision}
+            {d.provenance?.source_license &&
+              ` · ${d.provenance.source_license}`}
+            {d.provenance?.source_url && (
+              <>
+                {" "}
+                ·{" "}
+                <a href={d.provenance.source_url}>{d.provenance.source_url}</a>
+              </>
+            )}
+          </dd>
+          <dt>SHA-256 del módulo</dt>
+          <dd>{d.provenance?.source_sha256 || d.sha256}</dd>
+          <dt>Imagen Docker</dt>
+          <dd>{d.provenance?.runner_image_id || "N/D"}</dd>
+          <dt>Llamadas físicas únicas en el experimento</dt>
+          <dd>{fmt(d.physical_calls)}</dd>
+          <dt>Protocolo de prompts</dt>
+          <dd>{d.prompt_template_version || "N/D"}</dd>
+          <dt>Entorno del runner</dt>
+          <dd>
+            Python {result?.environment?.python || "N/D"} · pytest{" "}
+            {result?.environment?.pytest || "N/D"} · coverage{" "}
+            {result?.environment?.coverage || "N/D"}
+          </dd>
+        </dl>
+      </section>
+      <section className="card">
         <h2>Registro del experimento</h2>
         {d.error && (
           <p role="alert" className="notice">
-            {d.error_category && <b>{d.error_category}: </b>}
+            {d.error_category && <b>{failureLabel(d.error_category)}: </b>}
             {d.error}
           </p>
         )}

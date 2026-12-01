@@ -5,6 +5,7 @@ import logging
 import subprocess
 import time
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from . import config, demo, llm, mutations, runner
@@ -24,13 +25,51 @@ def create(settings: Experiment, image: str | None) -> dict:
     )
     real = settings.mode == "real"
     try:
-        repository_commit = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=config.ROOT, timeout=3,
-            stderr=subprocess.DEVNULL,
-        ).decode().strip()
+        repository_commit = (
+            subprocess.check_output(
+                ["git", "rev-parse", "HEAD"],
+                cwd=config.ROOT,
+                timeout=3,
+                stderr=subprocess.DEVNULL,
+            )
+            .decode()
+            .strip()
+        )
+        repository_dirty = bool(
+            subprocess.check_output(
+                ["git", "status", "--porcelain"],
+                cwd=config.ROOT,
+                timeout=3,
+                stderr=subprocess.DEVNULL,
+            ).strip()
+        )
+        repository_diff_sha256 = (
+            hashlib.sha256(
+                subprocess.check_output(
+                    ["git", "diff", "HEAD", "--binary"],
+                    cwd=config.ROOT,
+                    timeout=3,
+                    stderr=subprocess.DEVNULL,
+                )
+            ).hexdigest()
+            if repository_dirty
+            else None
+        )
     except (OSError, subprocess.SubprocessError):
         repository_commit = None
+        repository_dirty = None
+        repository_diff_sha256 = None
     catalog_item = config.CATALOG.get(settings.case, {})
+    source_revision = catalog_item.get("source_revision", "archivo identificado solo por SHA-256")
+    if settings.case == "piloto":
+        source_revision = repository_commit or hashlib.sha256(code.encode()).hexdigest()
+    endpoint = urlsplit(config.BASE) if real else None
+    if endpoint and endpoint.hostname:
+        host = f"[{endpoint.hostname}]" if ":" in endpoint.hostname else endpoint.hostname
+        authority = f"{host}:{endpoint.port}" if endpoint.port else host
+        provider_endpoint = f"{endpoint.scheme}://{authority}"
+    else:
+        provider_endpoint = None
     return dict(
         id=uuid4().hex,
         date=now(),
@@ -42,9 +81,12 @@ def create(settings: Experiment, image: str | None) -> dict:
         sha256=hashlib.sha256(code.encode()).hexdigest(),
         provenance={
             "repository_commit": repository_commit,
+            "repository_dirty": repository_dirty,
+            "repository_diff_sha256": repository_diff_sha256,
             "source_origin": catalog_item.get("source_origin", "archivo local cargado"),
-            "source_revision": catalog_item.get("source_revision", "revisión no fijada"),
+            "source_revision": source_revision,
             "source_url": catalog_item.get("source_url"),
+            "source_license": catalog_item.get("source_license"),
             "source_sha256": hashlib.sha256(code.encode()).hexdigest(),
             "runner_image_id": image,
         },
@@ -52,9 +94,11 @@ def create(settings: Experiment, image: str | None) -> dict:
         model=config.MODEL if real else "Ficha demostrativa",
         version=config.VERSION if real else "v1",
         provider=config.PROVIDER if real else "demo",
+        provider_endpoint=provider_endpoint,
         temperature=config.TEMPERATURE if real else None,
         max_tokens=config.MAX_TOKENS if real else None,
         protocol="1",
+        prompt_template_version="initial-feedback-v1",
         runs=[],
         events=[],
     )
@@ -75,6 +119,7 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
             "index": index + 1,
             "call_id": uuid4().hex,
             "prompt": prompt,
+            "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
             "generation_s": None,
             "execution_s": None,
             "feedback_s": None,
@@ -178,7 +223,11 @@ def conduct(record: dict, save, generate=llm.generate, execute=runner.execute) -
                 run["stop"] = {
                     "A": "generación directa",
                     "B": "presupuesto agotado",
-                    "C": "presupuesto igualado sin retroalimentación",
+                    "C": (
+                        "presupuesto igualado sin retroalimentación"
+                        if "B" in settings["strategy"]
+                        else "generación directa repetida sin retroalimentación"
+                    ),
                 }[strategy]
                 if strategy == "A":
                     continue
