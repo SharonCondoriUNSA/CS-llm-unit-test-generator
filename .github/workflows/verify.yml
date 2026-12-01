@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   laboratorio:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -15,11 +15,19 @@ jobs:
         with:
           node-version: '22'
       - run: pip install -r backend/requirements.txt
-      - run: python -m ruff check backend sandbox && python -m ruff format --check backend sandbox
+      - run: python -m ruff check backend sandbox scripts && python -m ruff format --check backend sandbox scripts
       - run: docker build -t testlab-runner:1 sandbox
       - run: python -m pytest -q
         env:
           TESTLAB_ENABLE_RUNNER: '1'
           TESTLAB_DOCKER_TEST: '1'
-      - run: npm ci && npm run build && npx playwright install --with-deps chromium && npx playwright test
+      - run: npm ci && npm run build && npx playwright test
         working-directory: frontend
+        env:
+          TESTLAB_BROWSER: chrome
+      - name: Comprobar Compose y exportar una campaña de demostración
+        run: |
+          docker compose up --build -d app
+          curl --fail --retry 12 --retry-all-errors http://127.0.0.1:8000/api/config
+          python -m scripts.campaign experiments/configs/demo.json data/ci-demo
+          docker compose down
