@@ -77,15 +77,17 @@ def measure(source: Path, tests: Path) -> dict:
     rows = list(report.rows.values())
     passed = sum(row["outcome"] == "aprobada" for row in rows)
     valid = passed + sum(row["outcome"] == "aserción fallida" for row in rows)
+    # A partial collection must count recognizable tests that pytest missed.
+    denominator = len(names) if report.errors else (report.collected or len(names))
     result = dict(
         names=names,
         assertions=assertions,
         tests=rows,
-        count=report.collected or len(names),
+        count=denominator,
         passed=passed,
         valid=valid,
-        valid_rate=100 * valid / (report.collected or len(names)),
-        pass_rate=100 * passed / (report.collected or len(names)),
+        valid_rate=100 * valid / denominator,
+        pass_rate=100 * passed / denominator,
         exit=int(exitcode),
         diagnostic="\n".join(report.errors)[:4000],
     )
