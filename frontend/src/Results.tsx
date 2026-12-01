@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   BarChart,
   Bar,
@@ -51,6 +51,25 @@ const failureLabels: Record<string, string> = {
 
 function failureLabel(code: string) {
   return failureLabels[code] ?? code;
+}
+
+function ReplicationField({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: ReactNode;
+  mono?: boolean;
+}) {
+  return (
+    <div className="replication-field">
+      <span>{label}</span>
+      <strong className={mono ? "replication-mono" : ""}>
+        {value || "N/D"}
+      </strong>
+    </div>
+  );
 }
 
 export function Downloads({ d }: { d: Detail }) {
@@ -460,80 +479,128 @@ export function Tests({ d, refresh }: { d: Detail; refresh: () => void }) {
           </>
         )}
       </section>
-      <section className="card">
-        <h2>
-          {d.settings.mode === "real"
-            ? "Ficha de replicación"
-            : "Ficha de demostración"}
-        </h2>
-        <dl>
-          <dt>Proveedor y modelo</dt>
-          <dd>
-            {d.settings.mode === "real"
-              ? `${d.provider} · ${d.model} · ${d.version}`
-              : "Demo local · ficha ilustrativa; no se llamó a un LLM"}
-          </dd>
-          <dt>Modelo devuelto y fingerprint</dt>
-          <dd>
-            {d.settings.mode === "real"
-              ? `${step?.reported_model || "N/D"} · ${step?.fingerprint || "N/D"}`
-              : "No aplica en la demostración"}
-          </dd>
-          <dt>Parámetros</dt>
-          <dd>
-            {d.settings.mode === "real"
-              ? `Temperatura ${fmt(d.temperature)} · Máximo de tokens ${fmt(d.max_tokens)}`
-              : "No aplica en la demostración"}
-          </dd>
-          <dt>Commit del laboratorio</dt>
-          <dd>
-            {d.provenance?.repository_commit || "No disponible"}
-            {d.provenance?.repository_dirty ? " (con cambios locales)" : ""}
-            {d.provenance?.repository_dirty &&
-            d.provenance.repository_diff_sha256
-              ? ` · diff SHA-256 ${d.provenance.repository_diff_sha256}`
-              : ""}
-          </dd>
-          <dt>Corpus</dt>
-          <dd>
-            {d.provenance?.source_origin} · {d.provenance?.source_revision}
-            {d.provenance?.source_license &&
-              ` · ${d.provenance.source_license}`}
+      <section className="card replication-card">
+        <div className="replication-heading">
+          <div>
+            <p className="replication-kicker">TRAZABILIDAD DEL EXPERIMENTO</p>
+            <h2>
+              {d.settings.mode === "real"
+                ? "Ficha de replicación"
+                : "Ficha de demostración"}
+            </h2>
+          </div>
+          <span className={`tag ${d.settings.mode}`}>
+            {d.settings.mode === "real" ? "Experimento real" : "Demo local"}
+          </span>
+        </div>
+
+        {d.settings.mode === "demo" && (
+          <div className="replication-notice">
+            Resultados ilustrativos: esta demostración no llama a un LLM ni
+            ejecuta pytest en Docker.
+          </div>
+        )}
+
+        {d.settings.mode === "real" && (
+          <section className="replication-group">
+            <h3>Modelo y configuración</h3>
+            <div className="replication-grid">
+              <ReplicationField
+                label="Proveedor y modelo configurado"
+                value={`${d.provider} · ${d.model} · ${d.version}`}
+              />
+              <ReplicationField
+                label="Modelo devuelto"
+                value={step?.reported_model || "N/D"}
+              />
+              <ReplicationField
+                label="Fingerprint"
+                value={step?.fingerprint || "N/D"}
+                mono
+              />
+              <ReplicationField
+                label="Parámetros"
+                value={`Temperatura ${fmt(d.temperature)} · máximo ${fmt(d.max_tokens)} tokens`}
+              />
+              <ReplicationField
+                label="Versión de prompts"
+                value={d.prompt_template_version || "N/D"}
+              />
+              <ReplicationField
+                label="Llamadas físicas únicas"
+                value={fmt(d.physical_calls)}
+              />
+            </div>
+          </section>
+        )}
+
+        <section className="replication-group">
+          <h3>Código y corpus</h3>
+          <div className="replication-grid">
+            <ReplicationField
+              label="Origen y revisión"
+              value={`${d.provenance?.source_origin || "Origen N/D"} · ${d.provenance?.source_revision || "revisión N/D"}`}
+            />
+            <ReplicationField
+              label="Licencia"
+              value={d.provenance?.source_license || "No especificada"}
+            />
+            <ReplicationField
+              label="SHA-256 del módulo"
+              value={d.provenance?.source_sha256 || d.sha256}
+              mono
+            />
             {d.provenance?.source_url && (
-              <>
-                {" "}
-                ·{" "}
-                <a href={d.provenance.source_url}>{d.provenance.source_url}</a>
-              </>
+              <ReplicationField
+                label="Fuente"
+                value={
+                  <a href={d.provenance.source_url}>Abrir fuente del corpus</a>
+                }
+              />
             )}
-          </dd>
-          <dt>SHA-256 del módulo</dt>
-          <dd>{d.provenance?.source_sha256 || d.sha256}</dd>
-          <dt>Imagen Docker</dt>
-          <dd>
-            {d.settings.mode === "real"
-              ? d.provenance?.runner_image_id || "N/D"
-              : "No se inició un contenedor en la demostración"}
-          </dd>
-          <dt>Llamadas físicas únicas en el experimento</dt>
-          <dd>
-            {d.settings.mode === "real"
-              ? fmt(d.physical_calls)
-              : "0 · no hubo llamadas al LLM"}
-          </dd>
-          <dt>Protocolo de prompts</dt>
-          <dd>
-            {d.settings.mode === "real"
-              ? d.prompt_template_version || "N/D"
-              : "No se envió ningún prompt a un LLM"}
-          </dd>
-          <dt>Entorno del runner</dt>
-          <dd>
-            {d.settings.mode === "real"
-              ? `Python ${result?.environment?.python || "N/D"} · pytest ${result?.environment?.pytest || "N/D"} · coverage ${result?.environment?.coverage || "N/D"}`
-              : "No se ejecutó pytest ni coverage en la demostración"}
-          </dd>
-        </dl>
+          </div>
+        </section>
+
+        <section className="replication-group">
+          <h3>Laboratorio y ejecución</h3>
+          <div className="replication-grid">
+            <ReplicationField
+              label="Commit del laboratorio"
+              value={
+                <>
+                  {d.provenance?.repository_commit || "No disponible"}
+                  {d.provenance?.repository_dirty && " · con cambios locales"}
+                </>
+              }
+              mono
+            />
+            {d.provenance?.repository_dirty &&
+              d.provenance.repository_diff_sha256 && (
+                <ReplicationField
+                  label="Hash de cambios locales"
+                  value={d.provenance.repository_diff_sha256}
+                  mono
+                />
+              )}
+            <ReplicationField
+              label="Imagen del runner Docker"
+              value={
+                d.settings.mode === "real"
+                  ? d.provenance?.runner_image_id || "N/D"
+                  : "No aplicada en la demo"
+              }
+              mono={d.settings.mode === "real"}
+            />
+            <ReplicationField
+              label="Entorno de evaluación"
+              value={
+                d.settings.mode === "real"
+                  ? `Python ${result?.environment?.python || "N/D"} · pytest ${result?.environment?.pytest || "N/D"} · coverage ${result?.environment?.coverage || "N/D"}`
+                  : "No se ejecutó en la demo"
+              }
+            />
+          </div>
+        </section>
       </section>
       <section className="card">
         <h2>Registro del experimento</h2>
